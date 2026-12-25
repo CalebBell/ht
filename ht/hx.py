@@ -1144,7 +1144,7 @@ def temperature_effectiveness_air_cooler(R1: float, NTU1: float, rows: int, pass
     .. math::
         \xi = \frac{K}{2}\left(1 - \frac{K}{2} + \frac{K^2}{4}\right)
         + K\left(1 - \frac{K}{2}\right)
-        \left[1 - \frac{R}{8}K\left(1 - \frac{K}{2}\right)\exp(2KR)\right]
+        \left[1 - 2RK\left(1 - \frac{K}{2}\right)\right]\exp(2KR)
         + \exp(4KR)\left(1 - \frac{K}{2}\right)^3
 
     .. math::
@@ -1286,7 +1286,7 @@ def temperature_effectiveness_air_cooler(R1: float, NTU1: float, rows: int, pass
     elif rows == passes == 4:
         K = 1. - exp(-0.25*NTU1)
         xi = (0.5*K*(1. - 0.5*K + 0.25*K**2)
-              + K*(1. - 0.5*K)*(1. - 0.125*R1*K*(1. - 0.5*K)*exp(2.*K*R1))
+              + K*(1. - 0.5*K)*(1. - 2.*R1*K*(1. - 0.5*K))*exp(2.*K*R1)
               + exp(4.*K*R1)*(1. - 0.5*K)**3)
         return 1./R1*(1. - 1./xi)
     elif rows == passes == 5:
