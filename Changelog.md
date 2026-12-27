@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- `cylindrical_heat_transfer` now includes the temperature drop across the internal heat transfer coefficient `hi` in the returned temperature profile `Ts`
+
 ## [1.2.0] - 2025-10-26
 
 ### Added
