@@ -20,6 +20,8 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 """
 
+from math import pi
+
 import pytest
 from fluids.numerics import assert_close, assert_close1d
 
@@ -94,6 +96,16 @@ def test_cylindrical_heat_transfer():
             assert_close(v, data[k])
         else:
             assert_close1d(v, data[k])
+
+    # Case with a significant internal film resistance
+    Ti, To, hi, ho, Di = 473.15, 293.15, 30.0, 10.0, 0.1
+    data = cylindrical_heat_transfer(Ti=Ti, To=To, hi=hi, ho=ho, Di=Di, ts=[0.005, 0.05], ks=[50.0, 0.04])
+    # The same heat has to pass through both films and each of the layers
+    Q, Ts = data["Q"], data["Ts"]
+    assert_close(Q, hi*pi*Di*(Ti - Ts[0]), rtol=1e-9)
+    assert_close(Q, (Ts[0] - Ts[1])/R_cylinder(Di=0.1, Do=0.11, k=50.0, L=1.0), rtol=1e-9)
+    assert_close(Q, (Ts[1] - Ts[2])/R_cylinder(Di=0.11, Do=0.21, k=0.04, L=1.0), rtol=1e-9)
+    assert_close(Q, ho*pi*0.21*(Ts[2] - To), rtol=1e-9)
 
 
 def test_insulation():
