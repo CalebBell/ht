@@ -611,7 +611,8 @@ def cylindrical_heat_transfer(Ti: float, To: float, hi: float, ho: float, Di: fl
     Parameters
     ----------
     Ti : float
-        Temperature of the inside of the cylinder, [K]
+        Temperature of the fluid inside the cylinder, away from the cylinder
+        wall, [K]
     To : float
         External temperature outside the cylinder, away from the cylinder
         wall, [K]
@@ -631,7 +632,8 @@ def cylindrical_heat_transfer(Ti: float, To: float, hi: float, ho: float, Di: fl
     results : dict
         * Q : Heat exchanged through the cylinder (per meter of length), [W/m]
         * Rs : Thermal resistances of each of the layers, [m*K/W]
-        * Ts : Temperatures of the outside of each of the layers, [K]
+        * Ts : Temperature of the inner wall, followed by the temperatures of
+               the outside of each of the layers, [K]
         * UA : Heat transfer coefficient times area (on a per-meter of
                cylinder) basis, [W/K/m]
         * U_inner : Heat transfer coefficient with respect to the inside
@@ -647,7 +649,7 @@ def cylindrical_heat_transfer(Ti: float, To: float, hi: float, ho: float, Di: fl
     >>> pprint(cylindrical_heat_transfer(Ti=453.15, To=301.15, hi=1e12, ho=22.697193, Di=0.0779272, ts=[0.0054864, .05], ks=[56.045, 0.0598535265]))
     {'Q': 73.12000884069367,
      'Rs': [0.00022201030738405449, 1.189361782070256],
-     'Ts': [453.15, 453.1226455779877, 306.578530147744],
+     'Ts': [453.1499999997013, 453.12264557768907, 306.57853014744535],
      'UA': 0.48105268974140575,
      'U_inner': 1.9649599487726137,
      'U_outer': 0.8106078714663484,
@@ -679,8 +681,8 @@ def cylindrical_heat_transfer(Ti: float, To: float, hi: float, ho: float, Di: fl
     Q = UA*dT
     q = Q/A_external
 
-    # Compute the temperature profile
-    Ts = [Ti]
+    # Compute the temperature profile, starting from the inner wall
+    Ts = [Ti - q*D_ratio/hi]
     for Ri in Rs:
         Ts.append(Ts[-1] - q*Ri)
 
