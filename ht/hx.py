@@ -22,7 +22,7 @@ SOFTWARE.
 from __future__ import annotations
 
 import os
-from math import exp, floor, log, sqrt, tanh  # tanh= 1/coth
+from math import exp, expm1, floor, log, log1p, sqrt, tanh  # tanh= 1/coth
 from typing import Callable
 
 from fluids.constants import Btu, degree_Fahrenheit, foot, hour, inch
@@ -324,7 +324,12 @@ def effectiveness_from_NTU(NTU, Cr, subtype="counterflow", n_shell_tube=None):
 
     if subtype == "counterflow":
         if Cr < 1:
-            return (1. - exp(-NTU*(1. - Cr)))/(1. - Cr*exp(-NTU*(1. - Cr)))
+            # Keep both small differences explicit as Cr approaches 1.
+            if 1.0 + NTU == 1.0:
+                return NTU  # First-order limit even if NTU*(1 - Cr) underflows
+            delta = 1.0 - Cr
+            change = -expm1(-NTU*delta)
+            return change/(change + delta*(1.0 - change))
         elif Cr == 1:
             return NTU/(1. + NTU)
     elif subtype == "parallel":
@@ -543,7 +548,12 @@ def NTU_from_effectiveness(effectiveness, Cr, subtype="counterflow", n_shell_tub
         # [2]_ gives the expression 1./(1-Cr)*log((1-Cr*eff)/(1-eff)), but
         # this is just the same equation rearranged differently.
         if Cr < 1:
-            return 1./(Cr - 1.)*log((effectiveness - 1.)/(effectiveness*Cr - 1.))
+            if effectiveness >= 1.0:
+                raise ValueError("Counterflow effectiveness must be less than 1.")
+            if 1.0 + effectiveness == 1.0:
+                return effectiveness
+            delta = 1.0 - Cr
+            return log1p(delta*effectiveness/(1.0 - effectiveness))/delta
         elif Cr == 1:
             return effectiveness/(1. - effectiveness)
     elif subtype == "parallel":
