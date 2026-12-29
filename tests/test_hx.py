@@ -1072,6 +1072,27 @@ def test_temperature_effectiveness_plate():
         temperature_effectiveness_plate(R1=1/3., NTU1=1., Np1=3, Np2=3)
 
 
+@pytest.mark.parametrize("R1", [1.0, 1.0 - 2.0**-53, 1.0 + 2.0**-52])
+def test_counterflow_inverse_at_balance(R1):
+    # The 1/8 temperature fraction requires NTU = 1/7 at balance.
+    expected = 1.0/7.0
+    assert_close(NTU_from_P_basic(0.125, R1, "counterflow"), expected, rtol=2e-15, atol=0.0)
+    assert_close(NTU_from_P_E(0.125, R1, Ntp=1), expected, rtol=2e-15, atol=0.0)
+    assert_close(NTU_from_P_plate(0.125, R1, 1, 1), expected, rtol=2e-15, atol=0.0)
+    result = P_NTU_method(m1=R1, m2=1.0, Cp1=1.0, Cp2=1.0, T1i=308.0, T2i=300.0,
+                          T1o=307.0, subtype="counterflow")
+    assert_close(result["UA"], R1*expected, rtol=2e-15, atol=0.0)
+
+
+def test_counterflow_inverse_small_remaining_fraction():
+    # Here 1 + (1 - R1)*P1/(1 - P1) rounds to zero, while 1 - R1*P1 is positive.
+    R1, P1 = 5.023217765062842, 0.1990755819815607
+    expected = 9.233381557761119  # High precision at the exact binary inputs
+    assert_close(NTU_from_P_basic(P1, R1, "counterflow"), expected, rtol=2e-15, atol=0.0)
+    with pytest.raises(ValueError):
+        NTU_from_P_basic(0.5, 2.0, "counterflow")
+
+
 @pytest.mark.mpmath
 def test_NTU_from_P_basic():
     # Analytical result for counterflow

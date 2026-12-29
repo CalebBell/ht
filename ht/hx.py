@@ -22,11 +22,11 @@ SOFTWARE.
 from __future__ import annotations
 
 import os
-from math import exp, floor, log, sqrt, tanh  # tanh= 1/coth
+from math import exp, floor, frexp, ldexp, log, log1p, sqrt, tanh  # tanh= 1/coth
 from typing import Callable
 
 from fluids.constants import Btu, degree_Fahrenheit, foot, hour, inch
-from fluids.numerics import bisect, brenth, factorial, gamma, horner, iv, quad, secant
+from fluids.numerics import bisect, brenth, factorial, gamma, horner, iv, mul_noerrors_dd, quad, secant
 from fluids.numerics import numpy as np
 from fluids.piping import BWG_SI, BWG_gauges
 
@@ -3288,6 +3288,11 @@ def NTU_from_P_basic(P1: float, R1: float, subtype: str="crossflow") -> float:
     specified, it does not mean such a high value can be obtained. An exception
     is raised when this occurs, although not always a helpful one.
 
+    With equal capacity rates in counterflow, the inverse is P1/(1 - P1).
+
+    >>> NTU_from_P_basic(P1=0.5, R1=1.0, subtype="counterflow")
+    1.0
+
     >>> NTU_from_P_basic(P1=.99, R1=.1, subtype='parallel')
     Traceback (most recent call last):
     ValueError: math domain error
@@ -3312,6 +3317,21 @@ def NTU_from_P_basic(P1: float, R1: float, subtype: str="crossflow") -> float:
     NTU_min = 1E-11
     guess = None
     if subtype == "counterflow":
+        if 0.0 <= P1 < 1.0:
+            delta = 1.0 - R1
+            change = delta*P1/(1.0 - P1)
+            # At equal rates (or a vanishing increment), log(1+x)/x tends to 1.
+            if 1.0 + change == 1.0:
+                return P1/(1.0 - P1)
+            if change > -0.5:
+                return log1p(change)/delta
+            if P1*R1 < 1.0:
+                # Near saturation, retain the product's rounding error. Normalize
+                # the factors so the split inside mul_noerrors_dd cannot overflow.
+                fraction, exponent = frexp(R1)
+                product, error = mul_noerrors_dd(fraction, ldexp(P1, exponent))
+                return log(((1.0 - product) - error)/(1.0 - P1))/delta
+        # Preserve the original rejection at and beyond the rounded limit.
         return -log((P1*R1 - 1.)/(P1 - 1.))/(R1 - 1.)
     elif subtype == "parallel":
         return log(-1./(P1*(R1 + 1.) - 1.))/(R1 + 1.)
@@ -3757,7 +3777,7 @@ def NTU_from_P_plate(P1: float, R1: float, Np1: int, Np2: int, counterflow: bool
     NTU_min = 1E-11
     if Np1 == 1 and Np2 == 1 and counterflow:
         try:
-            return -log((P1*R1 - 1.)/(P1 - 1.))/(R1 - 1.)
+            return NTU_from_P_basic(P1, R1, subtype="counterflow")
         except:
 #            raise ValueError("impossible") # numba: uncomment
             raise ValueError("The maximum P1 obtainable at the specified R1 is %f at the limit of NTU1=inf." %(1./R1)) # numba: delete
