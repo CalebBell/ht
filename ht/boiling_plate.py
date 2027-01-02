@@ -138,7 +138,7 @@ def h_boiling_Amalfi(m: float, x: float, Dh: float, rhol: float, rhog: float, mu
     else:
         Re_lo = G*Dh/mul
         Re_g = G*x*Dh/mug
-        Nu_tp = 18.495*beta_s**0.135*Re_g**0.135*Re_lo**0.351*Bd**0.235*Bo**0.198*rho_s**-0.223
+        Nu_tp = 18.495*beta_s**0.248*Re_g**0.135*Re_lo**0.351*Bd**0.235*Bo**0.198*rho_s**-0.223
     return kl/Dh*Nu_tp
 
 

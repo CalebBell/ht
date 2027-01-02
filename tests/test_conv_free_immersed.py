@@ -72,12 +72,12 @@ def test_Nu_free_vertical_plate():
 
 def test_Nu_horizontal_plate_VDI():
     Nu = Nu_horizontal_plate_VDI(5.54, 3.21e8, buoyancy=True)
-    assert_close(Nu, 203.89681224927565)
+    assert_close(Nu, 161.97523306530175)
     Nu = Nu_horizontal_plate_VDI(5.54, 3.21e8, buoyancy=False)
     assert_close(Nu, 39.16864971535617)
 
     Nu = Nu_horizontal_plate_VDI(5.54, 3.21e3, buoyancy=True)
-    assert_close(Nu, 5.810590581487902)
+    assert_close(Nu, 5.0610797680772075)
 
 def test_Nu_horizontal_plate_Rohsenow():
     Nu = Nu_horizontal_plate_Rohsenow(5.54, 3.21e8, buoyancy=True)
@@ -89,7 +89,7 @@ def test_Nu_horizontal_plate_Rohsenow():
 
 def test_Nu_free_horizontal_plate():
     Nu = Nu_free_horizontal_plate(5.54, 3.21e8, L=1.0, W=1.0, buoyancy=True)
-    assert_close(Nu, 203.89681224927565)
+    assert_close(Nu, 161.97523306530175)
 
     Nu = Nu_free_horizontal_plate(5.54, 3.21e8, buoyancy=True, Method="McAdams")
     assert_close(Nu, 181.73121274384457)

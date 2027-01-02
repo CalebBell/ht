@@ -307,7 +307,7 @@ def Nu_horizontal_plate_VDI(Pr: float, Gr: float, buoyancy: bool=True) -> float:
     Examples
     --------
     >>> Nu_horizontal_plate_VDI(5.54, 3.21e8, buoyancy=True)
-    203.89681224927565
+    161.97523306530175
     >>> Nu_horizontal_plate_VDI(5.54, 3.21e8, buoyancy=False)
     39.16864971535617
 
@@ -324,7 +324,7 @@ def Nu_horizontal_plate_VDI(Pr: float, Gr: float, buoyancy: bool=True) -> float:
     """
     Ra = Pr*Gr
     if buoyancy:
-        f2 = (1.0 + (0.322/Pr)**(0.55))**(20.0/11.0)
+        f2 = (1.0 + (0.322/Pr)**(0.55))**(-20.0/11.0)
         if Ra*f2 < 7e4:
             return 0.766*(Ra*f2)**0.2
         else:
@@ -505,7 +505,7 @@ def Nu_free_horizontal_plate(Pr: float, Gr: float, buoyancy: bool, L: float | No
     Turbulent example
 
     >>> Nu_free_horizontal_plate(5.54, 3.21e8, buoyancy=True)
-    203.89681224927565
+    161.97523306530175
 
     >>> Nu_free_horizontal_plate(5.54, 3.21e8, buoyancy=True, Method='McAdams')
     181.73121274384457

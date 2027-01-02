@@ -357,7 +357,7 @@ _angles_Stephan_Abdelsalam = {"general": 35, "water": 45, "hydrocarbon": 35,
 "cryogenic": 1, "refrigerant": 35}
 
 def Stephan_Abdelsalam(rhol: float, rhog: float, mul: float, kl: float, Cpl: float, Hvap: float, sigma: float, Tsat: float, Te: float | None=None,
-                       q: float | None=None, kw: float=401.0, rhow: float=8.96, Cpw: float=384.0, angle: float | None=None,
+                       q: float | None=None, kw: float=401.0, rhow: float=8960.0, Cpw: float=384.0, angle: float | None=None,
                        correlation: str="general") -> float:
     r"""Calculates heat transfer coefficient for a evaporator operating
     in the nucleate boiling regime according to [2]_ as presented in [1]_.
@@ -367,7 +367,7 @@ def Stephan_Abdelsalam(rhol: float, rhog: float, mul: float, kl: float, Cpl: flo
     not shown here, but are similar to those of the other functions.
 
     .. math::
-        h = 0.23X_1^{0.674} X_2^{0.35} X_3^{0.371} X_5^{0.297} X_8^{-1.73} k_L/d_B
+        h = 0.23X_1^{0.674} X_2^{0.35} X_4^{0.371} X_5^{0.297} X_8^{-1.73} k_L/d_B
 
     .. math::
         X1 = \frac{q D_d}{K_L T_{sat}}
@@ -481,12 +481,13 @@ def Stephan_Abdelsalam(rhol: float, rhog: float, mul: float, kl: float, Cpl: flo
     if Te is None and q is None:
         raise ValueError("Either q or Te is needed for this correlation")
 
-    if correlation == "water":
-        angle = 45.0
-    elif correlation == "cryogenic":
-        angle = 1.0
-    elif True:
-        angle = 35.0
+    if angle is None:
+        if correlation == "water":
+            angle = 45.0
+        elif correlation == "cryogenic":
+            angle = 1.0
+        else:
+            angle = 35.0
 
     db = 0.0146*angle*(2*sigma/g/(rhol-rhog))**0.5
     diffusivity_L = kl/rhol/Cpl
@@ -496,7 +497,7 @@ def Stephan_Abdelsalam(rhol: float, rhog: float, mul: float, kl: float, Cpl: flo
     elif q is not None:
         X1 = db/kl/Tsat*q
     X2 = diffusivity_L**2*rhol/sigma/db
-    X3 = Hvap*db**2/diffusivity_L**2
+    X3 = Cpl*Tsat*db**2/diffusivity_L**2
     X4 = Hvap*db**2/diffusivity_L**2
     X5 = rhog/rhol
     X6 = Cpl*mul/kl
@@ -505,9 +506,9 @@ def Stephan_Abdelsalam(rhol: float, rhog: float, mul: float, kl: float, Cpl: flo
 
     if correlation == "general":
         if Te is not None:
-            h = (0.23*X1**0.674*X2**0.35*X3**0.371*X5**0.297*X8**-1.73*kl/db)**(1/0.326)
+            h = (0.23*X1**0.674*X2**0.35*X4**0.371*X5**0.297*X8**-1.73*kl/db)**(1/0.326)
         else:
-            h = (0.23*X1**0.674*X2**0.35*X3**0.371*X5**0.297*X8**-1.73*kl/db)
+            h = (0.23*X1**0.674*X2**0.35*X4**0.371*X5**0.297*X8**-1.73*kl/db)
     elif correlation == "water":
         if Te is not None:
             h = (0.246E7*X1**0.673*X4**-1.58*X3**1.26*X8**5.22*kl/db)**(1/0.327)
@@ -979,8 +980,8 @@ def h_nucleic_methods(Te: float | None=None, Tsat: float | None=None, P: float |
 
 def h_nucleic(Te: float | None=None, q: float | None=None, Tsat: float | None=None, P: float | None=None, dPsat: float | None=None, Cpl: float | None=None,
               kl: float | None=None, mul: float | None=None, rhol: float | None=None, sigma: float | None=None, Hvap: float | None=None, rhog: float | None=None,
-              MW: float | None=None, Pc: float | None=None, Csf: float=0.013, n: float=1.7, kw: float=401.0, rhow: float=8.96, Cpw: float=384.0,
-              angle: float=35.0, Rp: float=1e-6, Ra: float=0.4e-6, h0: None=None,
+              MW: float | None=None, Pc: float | None=None, Csf: float=0.013, n: float=1.7, kw: float=401.0, rhow: float=8960.0, Cpw: float=384.0,
+              angle: float | None=None, Rp: float=1e-6, Ra: float=0.4e-6, h0: None=None,
               CAS: str | None=None, Method: str | None=None) -> float:
     r"""This function handles the calculation of nucleate boiling
     heat flux and chooses the best method for performing the calculation

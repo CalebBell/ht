@@ -120,13 +120,22 @@ def test_boiling_nucleic_Stephan_Abdelsalam():
 
     cs = ["general", "water", "hydrocarbon", "cryogenic", "refrigerant"]
     h_SA = [Stephan_Abdelsalam(Te=16.2, Tsat=437.5, Cpl=2730., kl=0.086, mul=156E-6, sigma=0.0082, Hvap=272E3, rhol=567, rhog=18.09, correlation=i) for i in cs]
-    h_values = [26722.441071108373, 30571.788078886435, 21009.03422203015, 3548.8050360907037, 84657.98595551957]
+    h_values = [26722.441071108373, 9147145.25760636, 21009.03422203015, 132662.03174824693, 84657.98595551957]
     assert_close1d(h_SA, h_values)
 
     h_qs = []
     for h, c in zip(h_values, cs):
         h_qs.append(Stephan_Abdelsalam(q=16.2*h, Tsat=437.5, Cpl=2730., kl=0.086, mul=156E-6, sigma=0.0082, Hvap=272E3, rhol=567.0, rhog=18.09, correlation=c))
     assert_close1d(h_qs, h_values)
+
+    # Water at 1 atm, q = 1e5 W/m^2 verifies distinct X3 (Cpl*Tsat) vs X4 (Hvap)
+    h_water = Stephan_Abdelsalam(rhol=958.0, rhog=0.597, mul=2.82e-4, kl=0.679, Cpl=4217.0, Hvap=2.257e6, sigma=0.0589, Tsat=373.15, q=1e5, correlation="water")
+    assert_close(h_water, 8887.080919820717)
+
+    # User-supplied angle overrides correlation default
+    h_a10 = Stephan_Abdelsalam(Te=16.2, Tsat=437.5, Cpl=2730., kl=0.086, mul=156E-6, sigma=0.0082, Hvap=272E3, rhol=567.0, rhog=18.09, angle=10.0)
+    h_a80 = Stephan_Abdelsalam(Te=16.2, Tsat=437.5, Cpl=2730., kl=0.086, mul=156E-6, sigma=0.0082, Hvap=272E3, rhol=567.0, rhog=18.09, angle=80.0)
+    assert h_a10 != h_a80
 
     with pytest.raises(Exception):
         Stephan_Abdelsalam(Tsat=437.5, Cpl=2730., kl=0.086, mul=156E-6,  sigma=0.0082, Hvap=272E3, rhol=567.0, rhog=18.09)
@@ -221,10 +230,10 @@ def test_h_nucleic():
     assert_close(h, 26722.441071108373)
 
     h = h_nucleic(Te=16.2, Tsat=437.5, Cpl=2730., kl=0.086, mul=156E-6, sigma=0.0082, Hvap=272E3, rhol=567, rhog=18.09, Method="Stephan-Abdelsalam water", CAS="7732-18-5")
-    assert_close(h, 30571.788078886435)
+    assert_close(h, 9147145.25760636)
 
     h = h_nucleic(Te=16.2, Tsat=437.5, Cpl=2730., kl=0.086, mul=156E-6, sigma=0.0082, Hvap=272E3, rhol=567, rhog=18.09, Method="Stephan-Abdelsalam cryogenic", CAS="1333-74-0")
-    assert_close(h, 3548.8050360907037)
+    assert_close(h, 132662.03174824693)
 
     h = h_nucleic(Te=16.2, P=310.3E3, Pc=2550E3, Method="HEDH-Taborek")
     assert_close(h, 1397.272486525486)

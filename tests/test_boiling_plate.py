@@ -32,6 +32,10 @@ def test_h_boiling_Amalfi():
     h = h_boiling_Amalfi(m=3E-5, x=.4, Dh=0.0172, rhol=567., rhog=18.09, kl=0.086, mul=156E-6, mug=7.11E-6, sigma=0.02, Hvap=9E5, q=1E5, A_channel_flow=0.0003)
     assert_close(h, 527.4075513650002)
 
+    # Non-45 deg chevron angle for Bd >= 4 uses beta_s**0.248
+    h_30 = h_boiling_Amalfi(m=3E-5, x=.4, Dh=0.0172, rhol=567., rhog=18.09, kl=0.086, mul=156E-6, mug=7.11E-6, sigma=0.02, Hvap=9E5, q=1E5, A_channel_flow=0.0003, chevron_angle=30.0)
+    assert_close(h_30, h*(30.0/45.0)**0.248)
+
 
 def test_h_boiling_Lee_Kang_Kim():
     h = h_boiling_Lee_Kang_Kim(m=3E-5, x=.4, D_eq=0.002, rhol=567., rhog=18.09, kl=0.086, mul=156E-6, mug=9E-6, Hvap=9E5, q=1E5, A_channel_flow=0.0003)
