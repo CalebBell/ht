@@ -778,7 +778,7 @@ def test_temperature_effectiveness_air_cooler():
 
     # N rows / N passes (N from 2 to 5) cases
     R1, NTU1 = 1.1, .5
-    expected_P1s = [0.3254086785640332, 0.3267486216405819, 0.3272282999575143, 0.3274325680785421]
+    expected_P1s = [0.3254086785640332, 0.3267486216405819, 0.32721147267010836, 0.3274325680785421]
     P1s_calc = [temperature_effectiveness_air_cooler(R1, NTU1, rows=N, passes=N) for N in  range(2, 6)]
     assert_close1d(expected_P1s, P1s_calc)
 
@@ -787,6 +787,31 @@ def test_temperature_effectiveness_air_cooler():
     assert_close(P1_calc, 0.32552127419957044)
 
     # Tentative checking of the above has been done with hete.c for isolated cases
+
+def test_temperature_effectiveness_air_cooler_N_rows_N_passes_numerical():
+    # Solve the exchanger directly, with no published formula. Stream 1 is unmixed and
+    # crosses the rows in order; stream 2 is mixed inside each tube, enters at
+    # the last row and reverses direction from row to row. March from the stream 2
+    # outlet (scaled to 1), with the stream 1 inlet at 0, using the midpoint rule.
+    def P1_numerical(R1, NTU1, N, points=2000):
+        K = 1.0 - exp(-NTU1/N)
+        c = 0.5*K*R1/points
+        T1, T2 = [0.0]*points, 1.0
+        for _ in range(N):
+            T1_next = []
+            for T in T1:
+                T2_next = (T2*(1.0 + c) - 2.0*c*T)/(1.0 - c)
+                T1_next.append(T + K*(0.5*(T2 + T2_next) - T))
+                T2 = T2_next
+            T1 = T1_next[::-1]
+        return sum(T1)/points/T2
+
+    for N in (2, 3, 4, 5):
+        for R1 in (0.1, 0.5, 1.0, 2.0):
+            for NTU1 in (0.5, 2.0, 6.0):
+                assert_close(temperature_effectiveness_air_cooler(R1, NTU1, rows=N, passes=N),
+                             P1_numerical(R1, NTU1, N), rtol=1e-5)
+
 
 def test_temperature_effectiveness_air_cooler_coerce():
     # Simple test a call that the number of row and passes can be domain reduced

@@ -1139,12 +1139,13 @@ def temperature_effectiveness_air_cooler(R1: float, NTU1: float, rows: int, pass
     .. math::
         K = 1 - \exp\left(\frac{-NTU}{3}\right)
 
-    For 4 rows / 4 passes (cited as from [4]_ in [1]_):
+    For 4 rows / 4 passes (as printed in [5]_, Eq. 32; it also matches a
+    row-by-row numerical solution):
 
     .. math::
         \xi = \frac{K}{2}\left(1 - \frac{K}{2} + \frac{K^2}{4}\right)
         + K\left(1 - \frac{K}{2}\right)
-        \left[1 - \frac{R}{8}K\left(1 - \frac{K}{2}\right)\exp(2KR)\right]
+        \left[1 - 2RK\left(1 - \frac{K}{2}\right)\right]\exp(2KR)
         + \exp(4KR)\left(1 - \frac{K}{2}\right)^3
 
     .. math::
@@ -1235,6 +1236,10 @@ def temperature_effectiveness_air_cooler(R1: float, NTU1: float, rows: int, pass
     .. [4]  Nicole, F. J. L.. "Mean temperature difference for heat exchanger
        design." Council for Scientific and Industrial Research, Special Report
        Chem. 223, Pretoria, South Africa (1972).
+    .. [5] Vaddi, P. K., W. Jia, and H. Wang. "Physics-Based Dynamic Modeling of
+       Hydro Generator Cooling System Using Plant Data, Empirical Heat Transfer
+       Correlations and Reduced Parameter Estimation." Dynamics 6, no. 4
+       (2026): 43. https://doi.org/10.3390/dynamics6040043
     """
     if passes == 1:
         N = rows
@@ -1286,7 +1291,7 @@ def temperature_effectiveness_air_cooler(R1: float, NTU1: float, rows: int, pass
     elif rows == passes == 4:
         K = 1. - exp(-0.25*NTU1)
         xi = (0.5*K*(1. - 0.5*K + 0.25*K**2)
-              + K*(1. - 0.5*K)*(1. - 0.125*R1*K*(1. - 0.5*K)*exp(2.*K*R1))
+              + K*(1. - 0.5*K)*(1. - 2.*R1*K*(1. - 0.5*K))*exp(2.*K*R1)
               + exp(4.*K*R1)*(1. - 0.5*K)**3)
         return 1./R1*(1. - 1./xi)
     elif rows == passes == 5:
