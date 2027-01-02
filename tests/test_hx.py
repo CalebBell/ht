@@ -20,7 +20,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 """
 
-from math import exp, factorial, isnan, sqrt, tanh
+from math import exp, factorial, isnan, log, sqrt, tanh
 from random import choice, randint, seed, uniform
 
 import numpy as np
@@ -316,6 +316,35 @@ def test_Ntubes():
 
     with pytest.raises(Exception):
         size_bundle_from_tubecount(N=1285, Do=0.025, pitch=0.03125, Method="BADMETHOD")
+
+
+def test_counterflow_nearly_equal_rates():
+    # One representable step below unity. The limits are 1/9 and 1/7.
+    Cr = 1.0 - 2.0**-53
+    assert_close(effectiveness_from_NTU(0.125, Cr), 1.0/9.0, rtol=2e-15, atol=0.0)
+    assert_close(NTU_from_effectiveness(0.125, Cr), 1.0/7.0, rtol=2e-15, atol=0.0)
+    # Do not replace all close ratios by exactly 1. The exponent here is -1.
+    NTU = 2.0**25
+    Cr = 1.0 - 1.0/NTU
+    expected = 1.0/(1.0 + (1.0 - Cr)/(exp(1.0) - 1.0))
+    assert_close(effectiveness_from_NTU(NTU, Cr), expected, rtol=2e-15, atol=0.0)
+    # Here the exact argument of log1p is Cr.
+    assert_close(NTU_from_effectiveness(Cr, Cr), log(1.0 + Cr)/(1.0 - Cr), rtol=2e-15, atol=0.0)
+    # A nonzero answer can survive even when (1 - Cr) times the input cannot.
+    tiny = 1e-310
+    assert effectiveness_from_NTU(tiny, Cr) == tiny
+    assert NTU_from_effectiveness(tiny, Cr) == tiny
+    with pytest.raises(ValueError):
+        NTU_from_effectiveness(1.0, Cr)
+
+
+def test_effectiveness_NTU_method_balanced_after_rounding():
+    # Decimal inputs can put otherwise balanced streams on different floats.
+    src = dict(mh=0.3, mc=0.1 + 0.2, Cph=1.0, Cpc=1.0, Thi=16.0, Tci=8.0)
+    rating = effectiveness_NTU_method(UA=0.3/8.0, **src)
+    assert_close(rating["Q"], 0.3*8.0/9.0, rtol=2e-15, atol=0.0)
+    sizing = effectiveness_NTU_method(Tho=15.0, **src)
+    assert_close(sizing["UA"], 0.3/7.0, rtol=2e-15, atol=0.0)
 
 
 def test_effectiveness_NTU():
